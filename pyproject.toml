@@ -1,0 +1,23 @@
+[project]
+name = "ai-projects"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "kshyxxz", email = "kshyxxz@gmail.com" }
+]
+requires-python = ">=3.11"
+dependencies = [
+    "dotenv>=0.9.9",
+    "openai>=3.57.0",
+]
+
+[project.scripts]
+ai-projects = "ai_projects:main"
+
+[build-system]
+requires = ["uv_build>=0.13.7,<0.14.0"]
+build-backend = "uv_build"
+
+[tool.uv]
+package = false
