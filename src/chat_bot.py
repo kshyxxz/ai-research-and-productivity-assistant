@@ -1,8 +1,9 @@
-from dotenv import load_dotenv
 import os 
+import time
+from dotenv import load_dotenv
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
-import tiktoken
+from transformers import AutoTokenizer
 
 load_dotenv()
 
@@ -24,7 +25,17 @@ class ChatBot:
 		self.total_tokens = 0
 		self.input_tokens = 0
 		self.output_tokens = 0
-	
+
+	def trim_messages(self, max_number=4):
+		if len(self.messages) < max_number + 1:
+			return 
+		
+		system_messages = [m for m in self.messages if m['role'] == 'system']
+		other_messages = [m for m in self.messages if m['role'] != 'system']
+
+		trimmed_messages = other_messages[-max_number:]
+
+		self.messages = [*system_messages, *trimmed_messages]
 
 	def bot(self, message):
 		self.messages.append({
@@ -34,24 +45,38 @@ class ChatBot:
 		
 		response = self.llm.chat.completions.create(
 			model='openai/gpt-oss-20b',
-			messages=self.messages
+			messages=self.messages,
+			stream=True
 		)
 
-		response_text = response.choices[0].message.content
+		response_text = ''
+
+		for chunk in response:
+			if chunk.choices:
+				delta = chunk.choices[0].delta.content
+				if delta:
+					print(delta, end='', flush=True)
+					response_text += delta
+					time.sleep(0.05)
+
+			if chunk.usage:
+				self.total_tokens += chunk.usage.total_tokens
+				self.input_tokens += chunk.usage.prompt_tokens
+				self.output_tokens += chunk.usage.completion_tokens
+
+		print()
 
 		self.messages.append({
 			'role':'assistant',
 			'content': response_text
 		})
 
-		self.total_tokens += response.usage.total_tokens
-		self.input_tokens += response.usage.prompt_tokens
-		self.output_tokens += response.usage.completion_tokens
+		self.trim_messages()
 
 		return response_text
 
 	def chat(self):
-		encoding = tiktoken.get_encoding('cl100k_base')
+		encoding = AutoTokenizer.from_pretrained('meta-llama/Llama-3.1-8B')
 		while True:
 			user_input = input("Ask something ( type 'q' to terminate ) : ").strip().lower()
 
@@ -60,13 +85,17 @@ class ChatBot:
 				break
 
 			token_count = len(encoding.encode(user_input))
+			print(token_count)
 
 			if token_count > 10:
 				print('Your prompt exceeded the limit. Try a shorter one, please!')
 				continue
 
-			bot_answer = self.bot(user_input)
-			print(bot_answer)
+			if self.total_tokens > 3000:
+				print('Unfortunately, you exceeded the total token limit for today.')
+				break
+
+			self.bot(user_input)
 
 	def report(self):
 		for message in self.messages:
