@@ -23,3 +23,6 @@ Give short and helpful answers.
 
 INPUT_TOKEN_COST = 0.05
 OUTPUT_TOKEN_COST = 0.08
+
+API_TITLE = 'Wexa API'
+API_VERSION = '1.0.0'
