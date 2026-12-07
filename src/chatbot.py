@@ -1,24 +1,20 @@
-import os 
 import time
-from dotenv import load_dotenv
+from config import GROQ_API_KEY, BASE_URL, MODEL_NAME, TOKENIZER_NAME, MAX_PROMPT_TOKENS, MAX_TOTAL_TOKENS, MAX_HISTORY_MESSAGES, SUMMARIZE_EVERY, SYSTEM_PROMPT
 from openai import OpenAI
 from openai.types.chat import ChatCompletionMessageParam
 from transformers import AutoTokenizer
 
-load_dotenv()
-
 class ChatBot:
 	def __init__(self) -> None:
 		self.llm = OpenAI(
-			api_key=os.getenv('GROQ_API_KEY'),
-			base_url='https://api.groq.com/openai/v1'
+			api_key=GROQ_API_KEY,
+			base_url=BASE_URL
 		)
 
 		self.messages: list[ChatCompletionMessageParam] = [
 			{
 				'role': 'system',
-				'content': '''You are a helpful assistant. Your name is Wexa. 
-				Introduce yourself in the first message. Give short and helpful answers.'''
+				'content': SYSTEM_PROMPT
 			}
 		]
 
@@ -40,16 +36,16 @@ class ChatBot:
 		self.messages = [*system_messages, *trimmed_messages]
 
 	def summarize_messages(self):
-		if self.iterations % 5 != 0:
+		if self.iterations % SUMMARIZE_EVERY != 0:
 			return
 
 		system_messages = [m for m in self.messages if m['role'] == 'system']
 		other_messages = [m for m in self.messages if m['role'] != 'system']
 
-		early_messages, last_messages = (other_messages[0:5], other_messages[5:])
+		early_messages, last_messages = (other_messages[0:MAX_HISTORY_MESSAGES], other_messages[MAX_HISTORY_MESSAGES:])
 
 		response = self.llm.chat.completions.create(
-			model='openai/gpt-oss-20b',
+			model=MODEL_NAME,
 			messages=[
 				{
 					'role': 'system',
@@ -76,7 +72,7 @@ class ChatBot:
 		})
 		
 		response = self.llm.chat.completions.create(
-			model='openai/gpt-oss-20b',
+			model=MODEL_NAME,
 			messages=self.messages,
 			stream=True
 		)
@@ -96,8 +92,6 @@ class ChatBot:
 				self.input_tokens += chunk.usage.prompt_tokens
 				self.output_tokens += chunk.usage.completion_tokens
 
-		print()
-
 		self.messages.append({
 			'role':'assistant',
 			'content': response_text
@@ -109,7 +103,7 @@ class ChatBot:
 		return response_text
 
 	def chat(self):
-		encoding = AutoTokenizer.from_pretrained('meta-llama/Llama-3.1-8B')
+		encoding = AutoTokenizer.from_pretrained(TOKENIZER_NAME)
 		while True:
 
 			self.iterations += 1
@@ -123,27 +117,19 @@ class ChatBot:
 			token_count = len(encoding.encode(user_input))
 			print(token_count)
 
-			if token_count > 10:
+			if token_count > MAX_PROMPT_TOKENS:
 				print('Your prompt exceeded the limit. Try a shorter one, please!')
 				continue
 
-			if self.total_tokens > 3000:
+			if self.total_tokens > MAX_TOTAL_TOKENS:
 				print('Unfortunately, you exceeded the total token limit for today.')
 				break
 
 			self.bot(user_input)
 
-	def report(self):
+	def report(self, INPUT_TOKEN_COST, OUTPUT_TOKEN_COST):
 		for message in self.messages:
 			print(message)
 		print(f'Consumed tokens: {self.total_tokens}')
 
-		print(f'Cost: ${(self.input_tokens * 0.05 + self.output_tokens * 0.08) / 1_000_000}')
-
-def main():
-	bot = ChatBot()
-	bot.chat()
-	bot.report()
-
-if __name__ == "__main__":
-	main()
+		print(f'Cost: ${(self.input_tokens * INPUT_TOKEN_COST + self.output_tokens * OUTPUT_TOKEN_COST) / 1_000_000}/M tokens.')
