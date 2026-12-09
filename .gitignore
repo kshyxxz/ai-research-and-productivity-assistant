@@ -5,6 +5,7 @@ build/
 dist/
 wheels/
 *.egg-info
+*.pyc
 
 # Virtual environments
 .venv
@@ -12,3 +13,4 @@ wheels/
 desc.txt
 .vscode
 ROADMAP.md
+data/
