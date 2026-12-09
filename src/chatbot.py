@@ -133,3 +133,6 @@ class ChatBot:
 		print(f'Consumed tokens: {self.total_tokens}')
 
 		print(f'Cost: ${(self.input_tokens * INPUT_TOKEN_COST + self.output_tokens * OUTPUT_TOKEN_COST) / 1_000_000}/M tokens.')
+
+	def get_history(self):
+		return self.messages.copy()
