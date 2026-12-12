@@ -1,5 +1,5 @@
 import chromadb
-from src.config import CHROMA_PATH, CHROMA_COLLECTION
+from config import CHROMA_PATH, CHROMA_COLLECTION
 
 def connect_chromadb():
 

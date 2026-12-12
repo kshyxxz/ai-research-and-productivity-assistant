@@ -1,5 +1,5 @@
 import os
-from src.config import MONGODB_URI, MONGODB_DATABASE
+from config import MONGODB_URI, MONGODB_DATABASE
 from pymongo import AsyncMongoClient
 
 async def connect_mongodb():
